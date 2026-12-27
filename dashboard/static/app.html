@@ -1,564 +1,305 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>KIYUJU AI</title>
-  <script src="/static/crypto.js"></script>
-  <style>
-    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-    :root {
-      --bg:      #07090f;
-      --surface: rgba(255,255,255,0.04);
-      --border:  rgba(255,255,255,0.07);
-      --accent:  #6366f1;
-      --adim:    rgba(99,102,241,0.14);
-      --text:    #dde3ed;
-      --muted:   #5e6a7e;
-      --green:   #22c55e;
-      --gdim:    rgba(34,197,94,0.14);
-    }
-    html, body {
-      height: 100%; background: var(--bg); color: var(--text);
-      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-      display: flex; flex-direction: column; overflow: hidden;
-    }
-
-    /* ── HEADER ── */
-    header {
-      flex-shrink: 0; display: flex; align-items: center; gap: 10px;
-      padding: 12px 16px; border-bottom: 1px solid var(--border);
-      background: rgba(7,9,15,0.95);
-    }
-    .logo { font-size: 15px; font-weight: 700; letter-spacing: 6px; }
-    .logo em { color: var(--accent); font-style: normal; }
-    .pill {
-      display: flex; align-items: center; gap: 6px; padding: 4px 11px;
-      border-radius: 99px; background: var(--surface); border: 1px solid var(--border);
-      font-size: 10px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase;
-      color: var(--muted); transition: all 0.3s;
-    }
-    .pill.on { background: var(--gdim); border-color: rgba(34,197,94,0.3); color: var(--green); }
-    .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--muted); transition: background 0.3s; }
-    .pill.on .dot { background: var(--green); animation: blink 2s infinite; }
-    @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.4} }
-    .spacer { flex: 1; }
-    .enc-badge {
-      font-size: 9px; font-weight: 700; letter-spacing: 1.5px; padding: 3px 8px;
-      border-radius: 4px; display: none;
-    }
-    .enc-badge.on  { display: block; background: rgba(34,197,94,0.1); border: 1px solid rgba(34,197,94,0.25); color: var(--green); }
-    .enc-badge.off { display: block; background: rgba(255,100,100,0.08); border: 1px solid rgba(255,100,100,0.2); color: #f87171; }
-    .url { font-size: 10px; font-family: monospace; color: var(--muted); padding: 4px 9px; background: var(--surface); border: 1px solid var(--border); border-radius: 6px; }
-
-    /* ── FEED ── */
-    main { flex: 1; overflow-y: auto; padding: 14px 16px 8px; display: flex; flex-direction: column; gap: 10px; }
-    main::-webkit-scrollbar { width: 3px; }
-    main::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
-    .msg { max-width: 82%; padding: 10px 14px; border-radius: 14px; font-size: 14px; line-height: 1.55; animation: pop 0.18s ease; }
-    @keyframes pop { from { opacity:0; transform:translateY(4px); } }
-    .msg-j   { align-self:flex-start; background:var(--adim);   border:1px solid rgba(99,102,241,0.18); border-bottom-left-radius:4px; }
-    .msg-u   { align-self:flex-end;   background:var(--surface); border:1px solid var(--border);        border-bottom-right-radius:4px; }
-    .msg-sys { align-self:center; font-size:11px; color:var(--muted); padding:2px 0; background:transparent; border:none; letter-spacing:0.3px; }
-    .lbl { font-size:9px; font-weight:700; letter-spacing:2px; text-transform:uppercase; opacity:0.45; margin-bottom:4px; }
-    .msg-j .lbl { color:var(--accent); }
-    .msg-u .lbl { color:var(--muted); text-align:right; }
-
-    /* ── FILE CARD ── */
-    .msg-file {
-      align-self: flex-end;
-      background: var(--surface); border: 1px solid var(--border);
-      border-radius: 14px; border-bottom-right-radius: 4px;
-      padding: 11px 14px; display: flex; align-items: center; gap: 12px;
-      max-width: 82%; animation: pop 0.18s ease;
-    }
-    .fc-icon { font-size: 26px; flex-shrink: 0; }
-    .fc-meta { flex: 1; min-width: 0; }
-    .fc-lbl  { font-size:9px; font-weight:700; letter-spacing:2px; text-transform:uppercase; opacity:0.45; color:var(--muted); margin-bottom:4px; }
-    .fc-name { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .fc-size { font-size: 11px; color: var(--muted); margin-top: 2px; }
-    .fc-bar-wrap { height: 3px; background: var(--border); border-radius: 2px; margin-top: 7px; overflow: hidden; }
-    .fc-bar { height: 100%; width: 0%; background: var(--accent); border-radius: 2px; transition: width 0.12s linear; }
-    .fc-status { font-size: 10px; font-weight: 700; letter-spacing: 1px; flex-shrink: 0; color: var(--muted); }
-    .fc-status.done { color: var(--green); }
-    .fc-status.err  { color: #f87171; }
-    .fc-dl { display:block; margin-top:6px; font-size:11px; color:var(--accent); text-decoration:none; font-weight:600; }
-    .fc-dl:hover { opacity: 0.8; }
-
-    /* ── FOOTER ── */
-    footer { flex-shrink:0; padding:10px 14px; border-top:1px solid var(--border); background:rgba(7,9,15,0.95); display:flex; gap:8px; align-items:center; }
-    #inp { flex:1; padding:11px 14px; background:var(--surface); border:1.5px solid var(--border); border-radius:12px; color:var(--text); font-size:14px; outline:none; transition:border-color 0.15s; }
-    #inp:focus { border-color: var(--accent); }
-    #inp::placeholder { color: var(--muted); }
-    .btn { padding:11px 15px; border:none; border-radius:12px; font-size:11px; font-weight:700; letter-spacing:1.5px; cursor:pointer; transition:opacity 0.15s,transform 0.1s; }
-    .btn:active { transform: scale(0.96); }
-    .btn:hover  { opacity: 0.82; }
-    .btn-send { background: var(--accent); color: #fff; }
-    .btn-wake { background:var(--surface); border:1px solid var(--border); color:var(--muted); display:none; }
-    .btn-wake.show { display:block; color:var(--green); border-color:rgba(34,197,94,0.35); }
-    .btn-attach {
-      background: var(--surface); border: 1px solid var(--border); color: var(--muted);
-      padding: 11px 13px; font-size: 16px; line-height: 1; border-radius: 12px;
-      cursor: pointer; transition: opacity 0.15s, transform 0.1s; display: flex;
-      align-items: center; justify-content: center; flex-shrink: 0;
-    }
-    .btn-attach:hover  { opacity: 0.82; border-color: var(--accent); color: var(--accent); }
-    .btn-attach:active { transform: scale(0.96); }
-
-    /* ── MIC BUTTON ── */
-    #mic-btn {
-      background: var(--surface); border: 1px solid var(--border); color: var(--muted);
-      padding: 11px 13px; font-size: 16px; line-height: 1; border-radius: 12px;
-      cursor: pointer; transition: opacity 0.15s, transform 0.1s, background 0.2s, border-color 0.2s;
-      display: flex; align-items: center; justify-content: center; flex-shrink: 0;
-    }
-    #mic-btn:hover  { opacity: 0.82; border-color: var(--accent); color: var(--accent); }
-    #mic-btn:active { transform: scale(0.96); }
-    #mic-btn.recording {
-      background: rgba(239,68,68,0.15); border-color: rgba(239,68,68,0.45); color: #ef4444;
-      animation: mic-pulse 1s ease-in-out infinite;
-    }
-    #mic-btn.unsupported { opacity: 0.3; cursor: not-allowed; }
-    @keyframes mic-pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:0.65;transform:scale(0.97)} }
-
-    /* ── TOAST ── */
-    #toast {
-      position:fixed; top:66px; left:50%; transform:translateX(-50%) translateY(-8px);
-      background:rgba(34,197,94,0.16); border:1px solid rgba(34,197,94,0.4);
-      color:var(--green); font-size:12px; font-weight:700; letter-spacing:1px;
-      padding:7px 18px; border-radius:99px;
-      opacity:0; transition:opacity 0.22s,transform 0.22s;
-      pointer-events:none; white-space:nowrap;
-    }
-    #toast.show { opacity:1; transform:translateX(-50%) translateY(0); }
-  
-    /* KIYUJU AI modern glass UI */
-    body { background: radial-gradient(circle at 20% 0%, #17143a 0%, #070812 45%, #05060d 100%); }
-    button, input, textarea { border-radius: 12px !important; }
-    .msg { border-radius: 14px !important; }
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>KIYUJU AI</title>
+<script src="/static/crypto.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--bg:#0d0b21;--panel:#191637;--key:#26224d;--text:#f1efff;--muted:#9d98c4;--accent:#8b7cff;--go:#2fd07a;--end:#f04f5f}
+html,body{height:100%;overflow:hidden;background:radial-gradient(circle at 50% 28%,#2b2168,var(--bg) 62%);color:var(--text);font-family:system-ui,-apple-system,'Segoe UI',sans-serif}
+body{display:flex;flex-direction:column;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button:disabled{opacity:.35;cursor:default}
+header{display:flex;justify-content:space-between;align-items:center;padding:14px 18px;font-size:12px;color:var(--muted)}
+#wake{display:none;background:var(--key);color:var(--go);padding:7px 14px;border-radius:99px}
+#stage{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px}
+#orb{width:min(38vw,22vh,170px);aspect-ratio:1;border-radius:50%;display:grid;place-items:center;font-size:56px;font-weight:700;background:linear-gradient(145deg,#a99cff,#4d3bd1);margin-bottom:18px}
+.live #orb{animation:ring 1.8s infinite}
+.held #orb{animation:none;filter:grayscale(1);opacity:.6}
+@keyframes ring{from{box-shadow:0 0 0 0 #8b7cff99}to{box-shadow:0 0 0 34px #8b7cff00}}
+h1{font-size:28px;letter-spacing:5px}
+#state{color:var(--muted);font-variant-numeric:tabular-nums}
+#pad{display:grid;grid-template-columns:repeat(3,1fr);gap:18px 10px;width:100%;max-width:360px;margin:0 auto;padding:0 20px}
+.key{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:12px;color:var(--muted)}
+.key i{width:64px;height:64px;border-radius:50%;background:var(--key);display:grid;place-items:center;font-style:normal;font-size:24px}
+.key.on i{background:var(--text)}
+.key.on{color:var(--text)}
+#call{display:block;margin:22px auto 24px;width:76px;height:76px;border-radius:50%;background:var(--go);font-size:30px}
+#call.end{background:var(--end)}
+#chat{position:fixed;inset:auto 0 0;height:80%;background:var(--panel);border-radius:22px 22px 0 0;display:flex;flex-direction:column;transform:translateY(100%);visibility:hidden;transition:.25s;z-index:5;padding-bottom:env(safe-area-inset-bottom)}
+#chat.open{transform:none;visibility:visible}
+.bar{display:flex;gap:8px;align-items:center;padding:12px 14px}
+.bar b{flex:1}
+#feed{flex:1;overflow-y:auto;padding:4px 14px;display:flex;flex-direction:column;gap:9px}
+.msg{max-width:84%;padding:9px 13px;border-radius:14px;background:var(--key);align-self:flex-start;font-size:14px;line-height:1.5;overflow-wrap:anywhere}
+.msg.me{align-self:flex-end;background:#4a3cb5}
+.msg.sys{align-self:center;background:none;color:var(--muted);font-size:12px;text-align:center}
+.msg a{color:#c3baff;display:block}
+#inp{flex:1;min-width:0;padding:12px 14px;border-radius:12px;border:1px solid #3a3568;background:var(--bg);color:var(--text);font-size:15px}
+#send{background:var(--accent);padding:12px 16px;border-radius:12px}
+#toast{position:fixed;top:56px;left:50%;transform:translateX(-50%);background:var(--key);padding:8px 16px;border-radius:99px;font-size:13px;opacity:0;pointer-events:none;transition:.2s;z-index:9;white-space:nowrap}
+#toast.show{opacity:1}
+@media(max-height:620px){#orb{display:none}.key i{width:52px;height:52px}#call{margin:12px auto;width:64px;height:64px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
-  <div id="toast"></div>
-  <header>
-    <div class="logo"><em>J</em>ARVIS</div>
-    <div class="pill" id="pill"><span class="dot"></span><span id="st">Connecting</span></div>
-    <div class="enc-badge" id="enc">AES-256</div>
-    <div class="spacer"></div>
-    <div class="url">__IP__:__PORT__</div>
-  </header>
-  <main id="feed"></main>
-  <footer>
-    <input id="inp" placeholder="Talk to Kiyuju…" autocomplete="off">
-    <label class="btn-attach" for="file-inp" title="Send file">📎</label>
-    <input type="file" id="file-inp" multiple accept="*/*" style="display:none">
-    <button id="mic-btn" onclick="doMic()" title="Voice command">🎤</button>
-    <button class="btn btn-wake" id="wake" onclick="doWake()">WAKE</button>
-    <button class="btn btn-send" onclick="doSend()">SEND</button>
-  </footer>
+<div id="toast" role="status"></div>
+<header><span><span id="st">Connecting</span>, <span id="enc">AES-256</span></span><button id="wake">Wake</button><span>__IP__:__PORT__</span></header>
+<div id="stage"><div id="orb">K</div><h1>KIYUJU</h1><div id="state" aria-live="polite">Tap the green button to call</div></div>
+<div id="pad">
+  <button class="key" id="mute" disabled><i>🔇</i>Mute</button>
+  <button class="key" id="hold" disabled><i>⏸️</i>Hold</button>
+  <button class="key on" id="spk"><i>🔊</i>Speaker</button>
+  <button class="key" id="rec" disabled><i>⏺️</i>Record</button>
+  <button class="key" id="openChat"><i>💬</i>Chat</button>
+  <button class="key" id="attach"><i>📎</i>File</button>
+</div>
+<button id="call" aria-label="Call">📞</button>
+<section id="chat">
+  <div class="bar"><b>Chat</b><button id="closeChat">Close</button></div>
+  <div id="feed"></div>
+  <div class="bar"><input id="inp" placeholder="Message Kiyuju" autocomplete="off"><button id="send">Send</button></div>
+</section>
+<input type="file" id="file" multiple hidden>
 
-  <script>
-    // ── Auth — bearer token ───────────────────────────────────────────────────
-    const _authToken  = sessionStorage.getItem('kiyuju_token');
-    const _sessionKey = sessionStorage.getItem('kiyuju_key');
+<script>
+const token = sessionStorage.getItem('kiyuju_token');
+const key = sessionStorage.getItem('kiyuju_key');
+if (!token) location.replace('/login');
 
-    if (!_authToken) {
-      location.replace('/login');
-    }
+const $ = id => document.getElementById(id);
+const feed = $('feed');
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const auth = { Authorization: `Bearer ${token}` };
+const wsUrl = path => `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}${path}?token=${encodeURIComponent(token)}`;
 
-    function _authHeader() { return { 'Authorization': `Bearer ${_authToken}` }; }
-    function _authFetch(url, opts = {}) {
-      opts.headers = Object.assign({}, opts.headers, _authHeader());
-      return fetch(url, opts);
-    }
+let toastT;
+function toast(t) {
+  $('toast').textContent = t; $('toast').classList.add('show');
+  clearTimeout(toastT);
+  toastT = setTimeout(() => $('toast').classList.remove('show'), 2500);
+}
+function add(cls, html) {
+  const d = document.createElement('div');
+  d.className = 'msg ' + cls; d.innerHTML = html;
+  feed.appendChild(d); feed.scrollTop = feed.scrollHeight;
+  return d;
+}
+const sys = t => add('sys', esc(t));
 
-    // ── AES-256-CBC encryption (CryptoJS) ────────────────────────────────────
-    const _AES_SALT = 'KIYUJU-DASHBOARD-v1';
-    let _aesKey = null;
+// Encryption (same format as before)
+let aes = null;
+if (key && typeof CryptoJS !== 'undefined') aes = CryptoJS.SHA256(key + 'KIYUJU-DASHBOARD-v1');
+else $('enc').textContent = 'NO ENC';
+function encrypt(text) {
+  if (!aes) return null;
+  const iv = CryptoJS.lib.WordArray.random(16);
+  const out = CryptoJS.AES.encrypt(CryptoJS.enc.Utf8.parse(text), aes, { iv, mode: CryptoJS.mode.CBC, padding: CryptoJS.pad.Pkcs7 });
+  return CryptoJS.enc.Base64.stringify(iv.clone().concat(out.ciphertext));
+}
 
-    function _initCrypto(key) {
-      if (typeof CryptoJS === 'undefined') return false;
-      _aesKey = CryptoJS.SHA256(key + _AES_SALT);
-      return true;
-    }
+// Main socket
+const main = new WebSocket(wsUrl('/ws'));
+main.onopen = () => { $('st').textContent = 'Connected'; };
+main.onclose = () => { $('st').textContent = 'Offline'; sys('Connection lost. Refresh to reconnect.'); };
+main.onmessage = e => {
+  const m = JSON.parse(e.data);
+  if (m.type === 'log') add(/kiyuju|jarvis/i.test(m.speaker) ? '' : 'me', esc(m.text));
+  if (m.type === 'status') {
+    const on = m.state === 'active';
+    $('st').textContent = on ? 'Active' : 'Sleeping';
+    $('wake').style.display = on ? 'none' : 'block';
+  }
+  if (m.type === 'wake') sys('Wake word detected');
+  if (m.type === 'sys') sys(m.text);
+  if (m.type === 'file_received') fileCard(m.name, 'Received');
+};
+$('wake').onclick = () => fetch('/api/wake', { method: 'POST', headers: auth });
 
-    function _encrypt(plaintext) {
-      if (!_aesKey || typeof CryptoJS === 'undefined') return null;
-      try {
-        const iv  = CryptoJS.lib.WordArray.random(16);
-        const enc = CryptoJS.AES.encrypt(
-          CryptoJS.enc.Utf8.parse(plaintext), _aesKey,
-          { iv, mode: CryptoJS.mode.CBC, padding: CryptoJS.pad.Pkcs7 }
-        );
-        const ivHex = iv.toString(CryptoJS.enc.Hex);
-        const ctHex = enc.ciphertext.toString(CryptoJS.enc.Hex);
-        const hex   = ivHex + ctHex;
-        const bytes = new Uint8Array(hex.length / 2);
-        for (let i = 0; i < bytes.length; i++)
-          bytes[i] = parseInt(hex.substr(i * 2, 2), 16);
-        return btoa(String.fromCharCode(...bytes));
-      } catch { return null; }
-    }
+// Chat and files
+function send() {
+  const text = $('inp').value.trim();
+  if (!text) return;
+  $('inp').value = '';
+  add('me', esc(text));
+  const enc = encrypt(text);
+  fetch('/api/command', {
+    method: 'POST',
+    headers: { ...auth, 'Content-Type': 'application/json' },
+    body: JSON.stringify(enc ? { enc } : { text })
+  }).catch(() => sys('Message not sent. Check the connection.'));
+}
+$('send').onclick = send;
+$('inp').onkeydown = e => { if (e.key === 'Enter') send(); };
+const openChat = () => $('chat').classList.add('open');
+$('openChat').onclick = openChat;
+$('closeChat').onclick = () => $('chat').classList.remove('open');
 
-    const _encReady = _sessionKey ? _initCrypto(_sessionKey) : false;
-    const encBadge  = document.getElementById('enc');
-    if (_encReady) { encBadge.className = 'enc-badge on'; }
-    else           { encBadge.className = 'enc-badge off'; encBadge.textContent = 'NO ENC'; }
+const fileUrl = n => `/uploads/${encodeURIComponent(n)}?token=${encodeURIComponent(token)}`;
+function fileCard(name, label) {
+  add('me', `${label}: ${esc(name)}<a href="${fileUrl(name)}" download="${esc(name)}">Download</a>`);
+}
+$('attach').onclick = () => $('file').click();
+$('file').onchange = async function () {
+  const files = [...this.files]; this.value = '';
+  openChat();
+  for (const f of files) {
+    const note = sys(`Sending ${f.name}…`);
+    try {
+      const body = new FormData(); body.append('file', f);
+      const r = await fetch('/api/upload', { method: 'POST', headers: auth, body });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(j.error || 'Upload failed');
+      note.remove(); fileCard(j.name || f.name, 'Sent');
+    } catch (err) { note.textContent = `${f.name}: ${err.message}`; }
+  }
+};
 
-    // ── WebSocket ─────────────────────────────────────────────────────────────
-    const feed  = document.getElementById('feed');
-    const pill  = document.getElementById('pill');
-    const stTxt = document.getElementById('st');
-    const wake  = document.getElementById('wake');
+// Call
+let call = null, speaker = true;
+const fmt = s => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
 
-    const _wsProto = location.protocol === 'https:' ? 'wss' : 'ws';
-    const _wsUrl   = `${_wsProto}://${location.host}/ws?token=${encodeURIComponent(_authToken)}`;
-    const ws       = new WebSocket(_wsUrl);
+function paint() {
+  const c = call;
+  document.body.classList.toggle('live', !!(c && c.live));
+  document.body.classList.toggle('held', !!(c && c.held));
+  $('call').classList.toggle('end', !!c);
+  $('call').setAttribute('aria-label', c ? 'End call' : 'Call');
+  $('mute').disabled = $('hold').disabled = $('rec').disabled = !(c && c.live);
+  $('mute').classList.toggle('on', !!(c && c.muted));
+  $('hold').classList.toggle('on', !!(c && c.held));
+  $('rec').classList.toggle('on', !!(c && c.recorder));
+  $('spk').classList.toggle('on', speaker);
+  $('state').textContent = !c ? 'Tap the green button to call'
+    : !c.live ? 'Calling…'
+    : (c.held ? 'On hold, ' : c.muted ? 'Muted, ' : '') + fmt(c.secs) + (c.recorder ? ' ● REC' : '');
+  if (c) {
+    c.stream?.getTracks().forEach(t => t.enabled = !c.muted && !c.held);
+    if (c.out) c.out.gain.value = speaker && !c.held ? 1 : 0;
+  }
+}
 
-    ws.onopen    = () => { sys('Remote session active.'); toast('Connected to Kiyuju AI'); };
-    ws.onclose   = () => sys('Connection lost — refresh to reconnect.');
-    ws.onerror   = () => sys('Connection error.');
-    ws.onmessage = (e) => {
-      const m = JSON.parse(e.data);
-      if (m.type === 'log')           append(m.speaker, m.text);
-      if (m.type === 'status')        setStatus(m.state);
-      if (m.type === 'wake')          sys('Wake word detected — connecting…');
-      if (m.type === 'sys')           sys(m.text);
-      if (m.type === 'file_received') _onFileReceived(m);
+function pcm16(f32, rate) {
+  const ratio = rate / 16000;
+  const out = new Int16Array(Math.round(f32.length / ratio));
+  for (let i = 0; i < out.length; i++) {
+    const v = f32[Math.min(Math.round(i * ratio), f32.length - 1)];
+    out[i] = Math.max(-32768, Math.min(32767, v * 32768));
+  }
+  return out;
+}
+
+// Plays Kiyuju's voice if the server sends raw PCM16 audio (24 kHz)
+function play(c, data) {
+  if (c.held || !(data instanceof ArrayBuffer)) return;
+  const pcm = new Int16Array(data, 0, data.byteLength >> 1);
+  if (!pcm.length) return;
+  const buf = c.ctx.createBuffer(1, pcm.length, 24000);
+  buf.getChannelData(0).set(Float32Array.from(pcm, v => v / 32768));
+  const src = c.ctx.createBufferSource();
+  src.buffer = buf; src.connect(c.out); src.connect(c.mix);
+  c.next = Math.max(c.next, c.ctx.currentTime);
+  src.start(c.next); c.next += buf.duration;
+}
+
+async function startCall() {
+  if (!navigator.mediaDevices?.getUserMedia) {
+    openChat();
+    sys(`Mic is blocked on this address. In Chrome open chrome://flags, search "Insecure origins treated as secure", add ${location.origin}, enable it and relaunch.`);
+    return;
+  }
+  const c = call = { secs: 0, next: 0 };
+  paint();
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true } });
+    if (call !== c) return stream.getTracks().forEach(t => t.stop());
+    c.stream = stream;
+    c.ctx = new AudioContext();
+    await c.ctx.resume();
+    c.out = c.ctx.createGain(); c.out.connect(c.ctx.destination);
+    c.mix = c.ctx.createMediaStreamDestination();
+    const src = c.ctx.createMediaStreamSource(stream);
+    src.connect(c.mix);
+
+    const code = `registerProcessor('j',class extends AudioWorkletProcessor{process(i){const d=i[0]?.[0];if(d)this.port.postMessage(d.slice());return true}})`;
+    const url = URL.createObjectURL(new Blob([code], { type: 'application/javascript' }));
+    await c.ctx.audioWorklet.addModule(url);
+    URL.revokeObjectURL(url);
+    if (call !== c) return;
+
+    c.ws = new WebSocket(wsUrl('/ws/phone-audio'));
+    c.ws.binaryType = 'arraybuffer';
+    let queue = [], size = 0;
+    c.node = new AudioWorkletNode(c.ctx, 'j');
+    c.node.port.onmessage = e => {
+      if (c.held) { queue = []; size = 0; return; }
+      const chunk = pcm16(e.data, c.ctx.sampleRate);
+      queue.push(chunk); size += chunk.length;
+      if (size < 1024) return;
+      const all = new Int16Array(size); let off = 0;
+      for (const q of queue) { all.set(q, off); off += q.length; }
+      if (c.ws.readyState === 1) c.ws.send(all.buffer);
+      queue = []; size = 0;
     };
+    c.ws.onopen = () => {
+      src.connect(c.node);
+      c.live = true;
+      c.timer = setInterval(() => { c.secs++; paint(); }, 1000);
+      paint();
+    };
+    c.ws.onmessage = e => play(c, e.data);
+    c.ws.onclose = () => { if (call === c) { endCall(); toast('Call ended'); } };
+  } catch (err) {
+    if (call !== c) return;
+    endCall();
+    toast(err.name === 'NotAllowedError' ? 'Allow the microphone to call' : 'Call failed');
+    sys('Call failed: ' + err.message);
+  }
+}
 
-    function setStatus(s) {
-      if (s === 'active') {
-        pill.className = 'pill on'; stTxt.textContent = 'Active'; wake.classList.remove('show');
-      } else {
-        pill.className = 'pill'; stTxt.textContent = 'Sleeping'; wake.classList.add('show');
-      }
-    }
+function toggleRecord() {
+  const c = call;
+  if (c.recorder) { c.recorder.stop(); c.recorder = null; return paint(); }
+  if (!window.MediaRecorder) return toast('Recording is not supported here');
+  const parts = [], r = new MediaRecorder(c.mix.stream);
+  r.ondataavailable = e => parts.push(e.data);
+  r.onstop = () => {
+    const blob = new Blob(parts, { type: r.mimeType });
+    const ext = r.mimeType.includes('mp4') ? 'm4a' : 'webm';
+    add('me', `Call recording<a href="${URL.createObjectURL(blob)}" download="kiyuju-${Date.now()}.${ext}">Save recording</a>`);
+    toast('Recording saved in Chat');
+  };
+  r.start(); c.recorder = r;
+  if (c.held) r.pause();
+  paint();
+}
 
-    function append(speaker, text) {
-      const d = document.createElement('div');
-      if (speaker === 'kiyuju') {
-        d.className = 'msg msg-j';
-        d.innerHTML = `<div class="lbl">Kiyuju</div>${esc(text)}`;
-      } else {
-        d.className = 'msg msg-u';
-        d.innerHTML = `<div class="lbl">You</div>${esc(text)}`;
-      }
-      feed.appendChild(d);
-      feed.scrollTop = feed.scrollHeight;
-    }
+function endCall() {
+  const c = call;
+  if (!c) return;
+  call = null;
+  clearInterval(c.timer);
+  if (c.recorder) c.recorder.stop();
+  c.node?.disconnect();
+  c.stream?.getTracks().forEach(t => t.stop());
+  c.ws?.close();
+  setTimeout(() => c.ctx?.close(), 200);
+  paint();
+}
 
-    function sys(text) {
-      const d = document.createElement('div');
-      d.className = 'msg msg-sys'; d.textContent = text;
-      feed.appendChild(d); feed.scrollTop = feed.scrollHeight;
-    }
-
-    function esc(s) {
-      return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
-    }
-
-    // ── File helpers ──────────────────────────────────────────────────────────
-    function _fileIcon(name) {
-      const ext = (name.split('.').pop() || '').toLowerCase();
-      if (['jpg','jpeg','png','gif','webp','heic','heif','avif','bmp','svg'].includes(ext)) return '🖼️';
-      if (['mp4','mov','avi','mkv','webm','m4v','3gp'].includes(ext))                       return '🎬';
-      if (['mp3','m4a','wav','flac','aac','ogg','opus'].includes(ext))                      return '🎵';
-      if (['pdf'].includes(ext))                                                             return '📋';
-      if (['doc','docx','txt','md','rtf','odt'].includes(ext))                              return '📝';
-      if (['xls','xlsx','csv','ods'].includes(ext))                                         return '📊';
-      if (['ppt','pptx','odp'].includes(ext))                                               return '📑';
-      if (['zip','rar','7z','tar','gz','bz2','xz'].includes(ext))                          return '📦';
-      if (['apk','exe','dmg','deb','rpm','msi'].includes(ext))                              return '⚙️';
-      return '📎';
-    }
-
-    function _fmtSize(bytes) {
-      if (bytes < 1024)             return bytes + ' B';
-      if (bytes < 1024 * 1024)     return (bytes / 1024).toFixed(1) + ' KB';
-      if (bytes < 1024 ** 3)       return (bytes / 1024 / 1024).toFixed(1) + ' MB';
-      return (bytes / 1024 ** 3).toFixed(2) + ' GB';
-    }
-
-    // ── File upload (phone → computer) ────────────────────────────────────────
-    function _uploadFile(file) {
-      const id = 'fc_' + Date.now() + '_' + Math.random().toString(36).slice(2);
-
-      // Create file card in feed
-      const card = document.createElement('div');
-      card.className = 'msg-file';
-      card.id = id;
-      card.innerHTML = `
-        <div class="fc-icon">${_fileIcon(file.name)}</div>
-        <div class="fc-meta">
-          <div class="fc-lbl">Sending</div>
-          <div class="fc-name">${esc(file.name)}</div>
-          <div class="fc-size">${_fmtSize(file.size)}</div>
-          <div class="fc-bar-wrap"><div class="fc-bar" id="${id}_bar"></div></div>
-        </div>
-        <div class="fc-status" id="${id}_st">0%</div>
-      `;
-      feed.appendChild(card);
-      feed.scrollTop = feed.scrollHeight;
-
-      const xhr = new XMLHttpRequest();
-      xhr.open('POST', '/api/upload');
-      xhr.setRequestHeader('Authorization', `Bearer ${_authToken}`);
-
-      xhr.upload.onprogress = (e) => {
-        if (!e.lengthComputable) return;
-        const pct = Math.round(e.loaded / e.total * 100);
-        const bar = document.getElementById(`${id}_bar`);
-        const st  = document.getElementById(`${id}_st`);
-        if (bar) bar.style.width = pct + '%';
-        if (st)  st.textContent  = pct + '%';
-      };
-
-      xhr.onload = () => {
-        const bar  = document.getElementById(`${id}_bar`);
-        const st   = document.getElementById(`${id}_st`);
-        const meta = card.querySelector('.fc-meta');
-        const lbl  = card.querySelector('.fc-lbl');
-        if (xhr.status === 200) {
-          let savedName = file.name;
-          try { savedName = JSON.parse(xhr.responseText).name || file.name; } catch {}
-          const dlUrl = `/uploads/${encodeURIComponent(savedName)}?token=${encodeURIComponent(_authToken)}`;
-          if (bar)  { bar.style.width = '100%'; bar.style.background = 'var(--green)'; }
-          if (st)   { st.textContent = '✓'; st.className = 'fc-status done'; }
-          if (lbl)  lbl.textContent = 'Sent';
-          if (meta) meta.insertAdjacentHTML('beforeend',
-            `<a class="fc-dl" href="${dlUrl}" download="${esc(savedName)}">⬇ Download back</a>`);
-          toast('File sent!');
-        } else {
-          let errMsg = 'Upload failed';
-          try { errMsg = JSON.parse(xhr.responseText).error || errMsg; } catch {}
-          if (bar) bar.style.background = '#f87171';
-          if (st)  { st.textContent = 'ERR'; st.className = 'fc-status err'; }
-          if (lbl) lbl.textContent = errMsg;
-        }
-      };
-
-      xhr.onerror = () => {
-        const st  = document.getElementById(`${id}_st`);
-        const lbl = card.querySelector('.fc-lbl');
-        if (st)  { st.textContent = 'ERR'; st.className = 'fc-status err'; }
-        if (lbl) lbl.textContent = 'Connection error';
-      };
-
-      const fd = new FormData();
-      fd.append('file', file);
-      xhr.send(fd);
-    }
-
-    // File received by another WebSocket client (e.g., second open tab)
-    function _onFileReceived(m) {
-      const dlUrl = `/uploads/${encodeURIComponent(m.name)}?token=${encodeURIComponent(_authToken)}`;
-      const card  = document.createElement('div');
-      card.className = 'msg-file';
-      card.innerHTML = `
-        <div class="fc-icon">${_fileIcon(m.name)}</div>
-        <div class="fc-meta">
-          <div class="fc-lbl">Received</div>
-          <div class="fc-name">${esc(m.name)}</div>
-          <div class="fc-size">${_fmtSize(m.size)}</div>
-          <a class="fc-dl" href="${dlUrl}" download="${esc(m.name)}">⬇ Download</a>
-        </div>
-        <div class="fc-status done">✓</div>
-      `;
-      feed.appendChild(card);
-      feed.scrollTop = feed.scrollHeight;
-      toast('File received on computer!');
-    }
-
-    // File input change handler
-    document.getElementById('file-inp').addEventListener('change', function () {
-      Array.from(this.files).forEach(_uploadFile);
-      this.value = ''; // reset so the same file can be re-sent
-    });
-
-    // ── Commands ──────────────────────────────────────────────────────────────
-    function doSend() {
-      const inp = document.getElementById('inp');
-      const txt = inp.value.trim();
-      if (!txt) return;
-      inp.value = '';
-      append('user', txt);
-      const enc  = _encrypt(txt);
-      const body = enc ? { enc } : { text: txt };
-      _authFetch('/api/command', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(body)
-      });
-    }
-
-    function doWake() {
-      sys('Sending wake signal…');
-      _authFetch('/api/wake', { method: 'POST' });
-    }
-
-    document.getElementById('inp').addEventListener('keydown', e => {
-      if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); doSend(); }
-    });
-
-    // ── Toast ─────────────────────────────────────────────────────────────────
-    let _toastTimer;
-    function toast(msg) {
-      const t = document.getElementById('toast');
-      t.textContent = msg; t.classList.add('show');
-      clearTimeout(_toastTimer);
-      _toastTimer = setTimeout(() => t.classList.remove('show'), 2800);
-    }
-
-    // ── Real-time Voice — PCM16 WebSocket → Gemini Live ──────────────────────
-    const micBtn  = document.getElementById('mic-btn');
-    let _voiceWs  = null;
-    let _audioCtx = null;
-    let _micStm   = null;
-    let _audioNd  = null;
-
-    function _micIdle() {
-      micBtn.innerHTML = '🎤';
-      micBtn.title     = 'Voice — tap to speak';
-      micBtn.classList.remove('recording');
-    }
-
-    // Float32 PCM → resample to 16 kHz + convert to Int16
-    function _f32toPcm16(f32, srcRate) {
-      let s = f32;
-      if (srcRate !== 16000) {
-        const ratio = srcRate / 16000;
-        const len   = Math.round(f32.length / ratio);
-        s = new Float32Array(len);
-        for (let i = 0; i < len; i++)
-          s[i] = f32[Math.min(Math.round(i * ratio), f32.length - 1)];
-      }
-      const out = new Int16Array(s.length);
-      for (let i = 0; i < s.length; i++)
-        out[i] = Math.max(-32768, Math.min(32767, Math.round(s[i] * 32768)));
-      return out.buffer;
-    }
-
-    function _showVoiceSetup() {
-      if (document.getElementById('voice-setup')) return; // show once
-      const origin = location.origin;
-      const card = document.createElement('div');
-      card.id = 'voice-setup';
-      card.style.cssText = [
-        'align-self:stretch', 'background:rgba(99,102,241,0.07)',
-        'border:1px solid rgba(99,102,241,0.22)', 'border-radius:14px',
-        'padding:16px 18px', 'font-size:13px', 'line-height:1.8',
-        'animation:pop 0.18s ease'
-      ].join(';');
-      card.innerHTML =
-        '<div style="font-weight:700;color:#818cf8;letter-spacing:.5px;margin-bottom:10px">🎤 One-time voice setup</div>' +
-        '<ol style="padding-left:18px;color:#8899aa;margin:0;display:flex;flex-direction:column;gap:4px">' +
-        '<li>Open a new tab → go to <span style="background:rgba(255,255,255,0.07);padding:1px 6px;border-radius:4px;font-family:monospace;font-size:12px">chrome://flags</span></li>' +
-        '<li>Search: <strong style="color:#dde3ed">Insecure origins treated as secure</strong></li>' +
-        '<li>Paste this URL into the box:<br><span id="flags-url" style="background:rgba(255,255,255,0.07);padding:2px 8px;border-radius:4px;font-family:monospace;font-size:11px;user-select:all;cursor:pointer">' + esc(origin) + '</span></li>' +
-        '<li>Set to <strong style="color:#22c55e">Enabled</strong> → tap <strong style="color:#dde3ed">Relaunch</strong></li>' +
-        '<li>Return here and tap 🎤</li>' +
-        '</ol>';
-      feed.appendChild(card);
-      feed.scrollTop = feed.scrollHeight;
-      // tap to copy
-      card.querySelector('#flags-url').addEventListener('click', () => {
-        navigator.clipboard?.writeText(origin).then(() => toast('URL copied!')).catch(() => {});
-      });
-    }
-
-    async function doMic() {
-      if (_voiceWs) { _stopVoice(); return; }
-
-      if (!navigator.mediaDevices?.getUserMedia) {
-        _showVoiceSetup();
-        return;
-      }
-      let stream;
-      try {
-        stream = await navigator.mediaDevices.getUserMedia({
-          audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true },
-        });
-      } catch (e) {
-        sys(e.name === 'NotAllowedError'
-          ? 'Microphone denied — tap the address bar lock and allow microphone.'
-          : 'Mic error: ' + e.message);
-        return;
-      }
-
-      // 16 kHz context (fall back to native rate — _f32toPcm16 resamples)
-      let ctx;
-      try { ctx = new AudioContext({ sampleRate: 16000 }); }
-      catch (_) { ctx = new AudioContext(); }
-      if (ctx.state === 'suspended') await ctx.resume();
-
-      const wsProto = location.protocol === 'https:' ? 'wss' : 'ws';
-      const ws = new WebSocket(
-        `${wsProto}://${location.host}/ws/phone-audio?token=${encodeURIComponent(_authToken)}`
-      );
-      ws.binaryType = 'arraybuffer';
-
-      ws.onopen = async () => {
-        const rate = ctx.sampleRate;
-        const src  = ctx.createMediaStreamSource(stream);
-
-        // AudioWorklet (modern) — runs in dedicated audio thread
-        const wCode = `class J extends AudioWorkletProcessor{process(i){const c=i[0]?.[0];if(c)this.port.postMessage(c.slice());return true;}}registerProcessor('j',J);`;
-        try {
-          const burl = URL.createObjectURL(new Blob([wCode], { type: 'application/javascript' }));
-          await ctx.audioWorklet.addModule(burl);
-          URL.revokeObjectURL(burl);
-          const nd = new AudioWorkletNode(ctx, 'j');
-          // Buffer to 1024 samples (64 ms at 16 kHz) before sending —
-          // matches PC mic chunk size, prevents queue flooding on the server.
-          let _pbuf = [], _plen = 0;
-          nd.port.onmessage = e => {
-            const chunk = new Int16Array(_f32toPcm16(e.data, rate));
-            _pbuf.push(chunk); _plen += chunk.length;
-            if (_plen >= 1024) {
-              const out = new Int16Array(_plen); let off = 0;
-              for (const c of _pbuf) { out.set(c, off); off += c.length; }
-              if (ws.readyState === 1) ws.send(out.buffer);
-              _pbuf = []; _plen = 0;
-            }
-          };
-          src.connect(nd);
-          _audioNd = nd;
-        } catch (_) {
-          // ScriptProcessor fallback (deprecated, still works everywhere)
-          const sp = ctx.createScriptProcessor(4096, 1, 1);
-          sp.onaudioprocess = e => {
-            if (ws.readyState === 1) ws.send(_f32toPcm16(e.inputBuffer.getChannelData(0), rate));
-          };
-          src.connect(sp); sp.connect(ctx.destination);
-          _audioNd = sp;
-        }
-
-        micBtn.innerHTML = '⏹';
-        micBtn.title     = 'Tap to stop';
-        micBtn.classList.add('recording');
-        sys('Voice live — speak now');
-        toast('🎤 Live');
-      };
-
-      ws.onclose = () => { _stopVoice(); };
-      ws.onerror = () => { sys('Voice connection failed.'); _stopVoice(); };
-
-      _voiceWs  = ws;
-      _audioCtx = ctx;
-      _micStm   = stream;
-    }
-
-    function _stopVoice() {
-      if (_audioNd)  { try { _audioNd.disconnect(); }  catch (_) {}; _audioNd  = null; }
-      if (_audioCtx) { try { _audioCtx.close(); }      catch (_) {}; _audioCtx = null; }
-      if (_micStm)   { _micStm.getTracks().forEach(t => t.stop()); _micStm = null; }
-      if (_voiceWs)  {
-        const w = _voiceWs; _voiceWs = null;
-        if (w.readyState < 2) w.close();
-      }
-      _micIdle();
-    }
-  </script>
+$('call').onclick = () => call ? endCall() : startCall();
+$('mute').onclick = () => { call.muted = !call.muted; paint(); };
+$('hold').onclick = () => {
+  call.held = !call.held;
+  if (call.recorder) call.held ? call.recorder.pause() : call.recorder.resume();
+  paint();
+};
+$('spk').onclick = () => { speaker = !speaker; paint(); };
+$('rec').onclick = toggleRecord;
+</script>
 </body>
 </html>
